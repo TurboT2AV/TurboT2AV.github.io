@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TurboT2AV — AV Distillation</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f8f9fa;padding-bottom:40px}
+.container{max-width:98vw}
+td{vertical-align:middle;text-align:center;padding:6px 4px!important}
+video{width:100%;max-width:320px;border-radius:4px;background:#000;cursor:pointer}
+.prompt-cell{font-size:11px;max-width:180px;text-align:left;color:#555;line-height:1.3}
+h3{margin-top:32px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="container pt-4">
+<div class="text-center mb-4">
+<h2>TurboT2AV</h2>
+<p class="text-muted">DCM Warmup → SCM → SCM+DMD Audio-Visual Distillation on LTX-2 19B</p>
+<p><a href="https://github.com/liuyuxiang1021/TurboT2AV" class="btn btn-outline-dark btn-sm">Code</a></p>
+</div>
+
+<h3>Single-Seed Generation</h3>
+<div class="table-responsive">
+<table class="table table-bordered align-middle">
+<thead class="table-light"><tr><th style="width:160px">Prompt</th><th>00 — DCM500</th><th>01 — SCM1000</th><th>02 — DMD-only</th><th>03 — SCM+DMD</th></tr></thead>
+<tbody id="singleBody"></tbody>
+</table>
+</div>
+
+<h3>Diversity — Prompt 5 (7 seeds)</h3>
+<div class="table-responsive">
+<table class="table table-bordered align-middle">
+<thead class="table-light"><tr><th>Seed</th><th>00 — DCM500</th><th>01 — SCM1000</th><th>02 — DMD-only</th><th>03 — SCM+DMD</th></tr></thead>
+<tbody id="multiBody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+const M=["00_dcm500","01_scm1000","02_dmd_only","03_scm_dmd_scm1"];
+const B="videos/";
+
+// Single-seed: prompts 5-9 for DCM500, 0-4 for others
+let tb=document.getElementById("singleBody");
+for(let pi=0;pi<5;pi++){
+ let tr=document.createElement("tr");
+ tr.innerHTML='<td class="prompt-cell">Prompt '+(pi+5)+'</td>';
+ M.forEach((m,i)=>{
+  let pn=(m==="00_dcm500")?pi+5:pi;
+  let td=document.createElement("td");
+  td.innerHTML='<video src="'+B+m+'_p'+pn+'.mp4" loop muted playsinline></video>';
+  tr.appendChild(td);
+ });
+ tb.appendChild(tr);
+}
+
+// Multi-seed diversity
+const S=[42,123,456,789,1024,2048,4096];
+tb=document.getElementById("multiBody");
+S.forEach((s,si)=>{
+ let tr=document.createElement("tr");
+ tr.innerHTML='<td class="prompt-cell">Seed '+s+'</td>';
+ M.forEach(m=>{
+  let td=document.createElement("td");
+  td.innerHTML='<video src="'+B+m+'_p005_s'+String(si).padStart(2,'0')+'.mp4" loop muted playsinline></video>';
+  tr.appendChild(td);
+ });
+ tb.appendChild(tr);
+});
+
+document.addEventListener('click',e=>{if(e.target.tagName==='VIDEO'){e.target.muted=false;e.target.paused?e.target.play():e.target.pause()}});
+</script>
+</body>
+</html>
