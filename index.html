@@ -151,7 +151,6 @@
   .prompt-links a.active { background: var(--accent); color: #fff; }
   .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); background: #fff; }
   table { border-collapse: collapse; width: 100%; table-layout: fixed; }
-  .quality-table { min-width: 1980px; }
   .diversity-table { min-width: 1320px; }
   th { background: var(--panel-strong); color: #333; padding: 10px 6px; font-size: 13px; }
   td { border: 1px solid var(--line); padding: 4px; vertical-align: top; }
@@ -163,11 +162,48 @@
   .cell-label { font-size: 10px; color: #999; text-align: center; margin-top: 2px; }
   .prompt-box { max-width: 980px; margin: 16px auto 0; padding: 14px 18px; background: var(--panel-strong); border-radius: 8px; font-size: 15px; line-height: 1.6; color: #555; text-align: center; }
   .note { max-width: 980px; margin: 14px auto 0; color: var(--muted); font-size: 13px; text-align: center; }
+  .quality-grid { display: grid; gap: 18px; }
+  .quality-row {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .quality-prompt {
+    background: var(--panel-strong);
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .quality-prompt strong { display: block; margin-bottom: 4px; }
+  .quality-prompt .prompt-text { color: #555; font-size: 13px; line-height: 1.45; }
+  .quality-prompt button { min-width: 92px; }
+  .quality-videos {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+  .quality-card {
+    min-width: 0;
+    border: 1px solid #eadfce;
+    border-radius: 6px;
+    padding: 4px;
+    background: #fffaf2;
+  }
   @media (max-width: 820px) {
     body { padding: 12px; }
     .paper-card, .section { padding: 18px; }
     .stats, .overview-grid, .demo-grid { grid-template-columns: 1fr; }
     .stat { min-height: 0; }
+    .quality-videos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quality-prompt { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .quality-videos { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -256,12 +292,7 @@
         <button onclick="Q.pauseAll()">Pause All</button>
         <button class="mute-toggle" onclick="AudioControls.toggleMute()">Mute: Off</button>
       </div>
-      <div class="table-wrap">
-        <table class="quality-table">
-          <thead id="q-head"></thead>
-          <tbody id="q-tbody"></tbody>
-        </table>
-      </div>
+      <div class="quality-grid" id="q-grid"></div>
     </div>
 
     <div class="tab-panel" id="diversity-panel">
@@ -365,33 +396,36 @@ var AudioControls = {
 })();
 
 (function() {
-  var head = document.getElementById('q-head');
-  head.innerHTML = '<tr><th style="width:380px">Prompt</th>' + QUALITY_MODELS.map(function(model) { return '<th>' + model.label + '</th>'; }).join('') + '</tr>';
-  var tbody = document.getElementById('q-tbody');
+  var grid = document.getElementById('q-grid');
   PROMPTS.forEach(function(prompt, ri) {
-    var tr = document.createElement('tr');
-    var promptCell = document.createElement('td');
-    promptCell.className = 'prompt-header';
-    promptCell.innerHTML = '<strong>Prompt ' + prompt.id + '</strong><div class="prompt-text"></div><button onclick="Q.playRow(' + ri + ')">Play Row</button>';
-    promptCell.querySelector('.prompt-text').textContent = prompt.text;
-    tr.appendChild(promptCell);
+    var row = document.createElement('div');
+    row.className = 'quality-row';
+    var promptBlock = document.createElement('div');
+    promptBlock.className = 'quality-prompt';
+    promptBlock.innerHTML = '<div><strong>Prompt ' + prompt.id + '</strong><div class="prompt-text"></div></div><button onclick="Q.playRow(' + ri + ')">Play Row</button>';
+    promptBlock.querySelector('.prompt-text').textContent = prompt.text;
+    row.appendChild(promptBlock);
+    var videos = document.createElement('div');
+    videos.className = 'quality-videos';
     QUALITY_MODELS.forEach(function(model) {
       var src = EVAL_BASE + 'inference_single_seed/' + model.id + '/videos/sample_' + pad(prompt.id, 4) + '.mp4';
-      var td = document.createElement('td');
-      td.innerHTML = '<div class="cell-wrap">' + videoTag(src, model.label + ' P' + prompt.id) + '<div class="cell-label">' + model.label + ' P' + prompt.id + '</div></div>';
-      tr.appendChild(td);
+      var card = document.createElement('div');
+      card.className = 'quality-card';
+      card.innerHTML = videoTag(src, model.label + ' P' + prompt.id) + '<div class="cell-label">' + model.label + '</div>';
+      videos.appendChild(card);
     });
-    tbody.appendChild(tr);
+    row.appendChild(videos);
+    grid.appendChild(row);
   });
   window.Q = {
-    tbody: tbody,
-    allVideos: function() { return document.querySelectorAll('#q-tbody video'); },
+    grid: grid,
+    allVideos: function() { return document.querySelectorAll('#q-grid video'); },
     playAll: function() { this.allVideos().forEach(function(v){ AudioControls.prepare(v); v.play().catch(function(){}); }); },
     pauseAll: function() { this.allVideos().forEach(function(v){ v.pause(); }); },
     playRow: function(ri) {
       this.pauseAll();
       for (var ci = 0; ci < QUALITY_MODELS.length; ci++) {
-        var v = this.tbody.rows[ri].cells[ci + 1].querySelector('video');
+        var v = this.grid.children[ri].querySelectorAll('video')[ci];
         if (v) { AudioControls.prepare(v); v.play().catch(function(){}); }
       }
     }
