@@ -1,0 +1,3 @@
+server_*.log
+server_*.pid
+.DS_Store
